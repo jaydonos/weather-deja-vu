@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { IncomingMessage, ServerResponse } from "node:http";
 import { Duplex } from "node:stream";
 import { describe, it } from "node:test";
-import {
+import app, {
   createApp,
   parseLocationForm,
   validateLocation,
@@ -237,7 +237,7 @@ describe("weather processing", () => {
 
 describe("GET /", () => {
   it("renders an empty city combobox with an accessible suggestion list", async () => {
-    const response = await requestApp(createApp(), "/");
+    const response = await requestApp(app, "/");
     assert.equal(response.status, 200);
     const body = await response.text();
     assert.match(body, /href="\/styles\/search.css"/);

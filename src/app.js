@@ -1,3 +1,4 @@
+import ejs from "ejs";
 import express from "express";
 import { fileURLToPath } from "node:url";
 import { fetchCurrentWeather } from "./weather.js";
@@ -85,6 +86,7 @@ export function createApp({
 } = {}) {
   const app = express();
 
+  app.engine("ejs", ejs.renderFile);
   app.set("view engine", "ejs");
   app.set("views", fileURLToPath(new URL("../views", import.meta.url)));
   app.use(express.static(fileURLToPath(new URL("../public", import.meta.url))));
@@ -165,3 +167,5 @@ export function createApp({
 
   return app;
 }
+
+export default createApp();
