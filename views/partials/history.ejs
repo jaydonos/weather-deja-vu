@@ -1,0 +1,32 @@
+<div id="date-details" popover>
+    <h3><%= calendarDay %></h3>
+    <% if (weather.dailyAverage) { %>
+        <p data-celsius="<%= weather.dailyAverage.temperature %>">Today's forecast average is <strong><%= weather.dailyAverage.temperature %> °C</strong>.</p>
+    <% } %>
+    <% if (comparison) { %>
+        <% if (comparison.bestMatch?.exact) { %>
+            <p data-celsius="<%= comparison.bestMatch.temperature %>">The most recent <%= calendarDay %> with an average of <strong><%= comparison.bestMatch.temperature %> °C</strong> was in <strong><%= comparison.bestMatch.year %></strong>.</p>
+        <% } else if (comparison.bestMatch) { %>
+            <p data-celsius="<%= comparison.bestMatch.temperature %>">The closest <%= calendarDay %> average was <strong><%= comparison.bestMatch.temperature %> °C</strong> in <strong><%= comparison.bestMatch.year %></strong>.</p>
+        <% } else { %>
+            <p>No historical temperatures are available for this date.</p>
+        <% } %>
+        <table>
+            <caption><%= calendarDay %> daily averages over the past five years</caption>
+            <thead>
+                <tr><th scope="col">Year</th><th scope="col">Average temperature</th></tr>
+            </thead>
+            <tbody>
+                <% for (const { year, temperature } of comparison.recentYears) { %>
+                    <tr data-celsius="<%= temperature %>">
+                        <th scope="row"><%= year %></th>
+                        <td><%= temperature === null ? "Unavailable" : `${temperature} °C` %></td>
+                    </tr>
+                <% } %>
+            </tbody>
+        </table>
+        <p>Historical estimates from the <a href="https://open-meteo.com/en/docs/historical-weather-api">Open-Meteo ERA5 archive</a>.</p>
+    <% } %>
+    <p>Observed at <time datetime="<%= weather.current.observedAt %>"><%= weather.current.observedAt.replace("T", " ") %></time> · <%= weather.current.isDay ? "Day" : "Night" %></p>
+    <button type="button" popovertarget="date-details" popovertargetaction="hide">Close</button>
+</div>

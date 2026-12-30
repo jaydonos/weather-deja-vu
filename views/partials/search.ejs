@@ -1,0 +1,28 @@
+<form id="weatherForm" class="city-search" role="search" method="post" action="/weather">
+    <div class="search-bar">
+        <svg class="icon" aria-hidden="true"><use href="/images/icons.svg#search"/></svg>
+        <input id="citySearch" name="citySearch" type="search" placeholder="Search for a city"
+               aria-label="Search for a city" autocomplete="off" spellcheck="false"
+               role="combobox" aria-autocomplete="list" aria-expanded="false"
+               aria-controls="citySuggestions" aria-describedby="searchStatus">
+        <button type="button" class="clear-search" aria-label="Clear search" hidden>
+            <svg class="icon" aria-hidden="true"><use href="/images/icons.svg#clear"/></svg>
+        </button>
+    </div>
+    <div class="search-results">
+        <ul id="citySuggestions" role="listbox" aria-label="Matching cities" hidden></ul>
+        <p id="searchStatus" role="status" class="<%= error ? 'error' : '' %>"><%= error %></p>
+        <noscript>JavaScript is required to search for a city.</noscript>
+    </div>
+    <template id="cityOption">
+        <li role="option" aria-selected="false">
+            <span class="pin"><svg class="icon" aria-hidden="true"><use href="/images/icons.svg#pin"/></svg></span>
+            <span class="place"><strong></strong><span></span></span>
+            <svg class="icon" aria-hidden="true"><use href="/images/icons.svg#right"/></svg>
+        </li>
+    </template>
+    <% for (const field of ["name", "admin1", "country", "latitude", "longitude", "timezone"]) { %>
+        <input type="hidden" name="<%= field %>">
+    <% } %>
+</form>
+<script type="module" src="/search.js"></script>

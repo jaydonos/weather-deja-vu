@@ -1,7 +1,8 @@
 import axios from "axios";
 
 const FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
-const REQUEST_TIMEOUT_MS = 10_000;
+export const REQUEST_TIMEOUT_MS = 10_000;
+export const DAILY_TEMPERATURE_FIELD = "temperature_2m_mean";
 const MEASUREMENT_FIELDS = [
   "temperature_2m",
   "apparent_temperature",
@@ -58,7 +59,11 @@ export function describeWeatherCode(code) {
   return WEATHER_CONDITIONS.get(code) ?? "Unknown weather condition";
 }
 
-export async function fetchCurrentWeather(location, httpClient = axios) {
+export async function fetchCurrentWeather(
+  location,
+  httpClient = axios,
+  { includeDailyAverage = false } = {},
+) {
   // Axios extracts the response data; a timeout prevents indefinite waiting.
   const { data } = await httpClient.get(FORECAST_URL, {
     timeout: REQUEST_TIMEOUT_MS,
@@ -70,6 +75,7 @@ export async function fetchCurrentWeather(location, httpClient = axios) {
       temperature_unit: "celsius",
       wind_speed_unit: "kmh",
       precipitation_unit: "mm",
+      ...(includeDailyAverage && { daily: DAILY_TEMPERATURE_FIELD, forecast_days: 1 }),
     },
   });
 
@@ -88,7 +94,7 @@ export async function fetchCurrentWeather(location, httpClient = axios) {
     throw new Error("Open-Meteo returned an incomplete current-weather response.");
   }
 
-  return {
+  const weather = {
     location: {
       name: location.name,
       admin1: location.admin1,
@@ -116,4 +122,18 @@ export async function fetchCurrentWeather(location, httpClient = axios) {
       windSpeed: data.current_units.wind_speed_10m,
     },
   };
+
+  if (includeDailyAverage) {
+    const date = current.time.slice(0, 10);
+    const daily = data.daily;
+    const temperature = daily?.time?.[0] === date
+      ? daily[DAILY_TEMPERATURE_FIELD]?.[0]
+      : null;
+
+    if (/^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(temperature)) {
+      weather.dailyAverage = { date, temperature };
+    }
+  }
+
+  return weather;
 }

@@ -1,0 +1,62 @@
+<%
+    const code = current.weatherCode;
+    const snow = [71, 73, 75, 77, 85, 86].includes(code);
+    const storm = code >= 95;
+    const rain = code >= 51 && !snow && !storm;
+    const fog = code === 45 || code === 48;
+%>
+<svg class="conditions" viewBox="0 0 280 225" aria-hidden="true">
+    <defs>
+        <radialGradient id="gold" cx="30%" cy="24%" r="76%">
+            <stop stop-color="#fffde4"/><stop offset=".48" stop-color="#ffe994"/>
+            <stop offset=".76" stop-color="#ffd76b"/><stop offset="1" stop-color="#ffac46"/>
+        </radialGradient>
+        <linearGradient id="mist" x1=".25" y1="0" x2=".65" y2="1">
+            <stop stop-color="#fffdfa"/><stop offset=".4" stop-color="#ebe6fc"/>
+            <stop offset=".78" stop-color="#b2add6"/><stop offset="1" stop-color="#78789e"/>
+        </linearGradient>
+        <radialGradient id="light" cx=".37" cy=".15" r=".86">
+            <stop stop-color="#fffdf7"/><stop offset=".35" stop-color="#fff9f6" stop-opacity=".8"/>
+            <stop offset=".79" stop-color="#ede6ff" stop-opacity=".15"/><stop offset="1" stop-color="#bbb3db" stop-opacity="0"/>
+        </radialGradient>
+        <filter id="soft"><feGaussianBlur stdDeviation="4"/></filter>
+        <path id="star" d="M0-15Q2-2 15 0Q2 2 0 15Q-2 2-15 0Q-2-2 0-15" fill="url(#gold)"/>
+    </defs>
+    <% if (code <= 2) { %>
+        <g transform="<%= code === 0 ? 'translate(-104 10) scale(1.25)' : '' %>">
+            <% if (current.isDay) { %>
+                <circle class="celestial" cx="190" cy="81" r="66" fill="url(#gold)"/>
+            <% } else { %>
+                <g class="celestial">
+                    <path d="M216 14A69 69 0 1 0 272 103Q274 97 268 99C208 117 166 61 218 18Q222 14 216 14Z" fill="url(#gold)"/>
+                    <g transform="<%= code === 0 ? 'translate(58 -4) scale(.73)' : '' %>">
+                        <use href="#star" x="94" y="39"/>
+                        <use href="#star" transform="translate(55 68) scale(.72)"/>
+                        <use href="#star" transform="translate(132 17) scale(.52)"/>
+                    </g>
+                </g>
+            <% } %>
+        </g>
+    <% } %>
+    <% if (code !== 0) { %>
+        <g transform="<%= code <= 2 ? '' : 'translate(19 -40)' %>">
+            <path d="M60 210a49 49 0 0 1 0-98C72 53 153 49 176 117a47 47 0 1 1 10 93Z" fill="url(#mist)"/>
+            <g filter="url(#soft)">
+                <circle fill="url(#light)" cx="119" cy="129" r="58"/>
+                <circle fill="url(#light)" cx="59" cy="161" r="46"/>
+                <circle fill="url(#light)" cx="186" cy="163" r="44"/>
+            </g>
+        </g>
+    <% } %>
+    <% if (rain) { %>
+        <path d="M95 186l-10 19m57-19-14 29m61-29-10 19" stroke="#82caff" stroke-width="10" stroke-linecap="round"/>
+    <% } else if (snow) { %>
+        <% for (const x of [80, 140, 200]) { %>
+            <use href="/images/icons.svg#snow" x="<%= x - 16 %>" y="184" width="32" height="32" stroke="#91e6ff" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <% } %>
+    <% } else if (storm) { %>
+        <path d="M140 121h32l-26 39h24l-55 65 14-49h-22Z" fill="url(#gold)"/>
+    <% } else if (fog) { %>
+        <path d="M60 187h138m-114 22h136" stroke="#ccc5e0" stroke-width="9" stroke-linecap="round"/>
+    <% } %>
+</svg>

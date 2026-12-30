@@ -1,47 +1,151 @@
+<%
+    const { location, current, units } = weather;
+    const match = comparison?.bestMatch;
+    const calendarDay = comparison?.calendarDay ?? new Intl.DateTimeFormat("en", {
+        month: "long", day: "numeric", timeZone: "UTC"
+    }).format(new Date(current.observedAt.slice(0, 10) + "T00:00:00Z"));
+%>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Weather in <%= weather.location.name %> | Weather Déjà Vu</title>
+    <title>Weather in <%= location.name %> | Weather Déjà Vu</title>
+    <link rel="icon" href="/images/logo.svg">
+    <link rel="stylesheet" href="/styles/base.css">
+    <link rel="stylesheet" href="/styles/search.css">
+    <link rel="stylesheet" href="/styles/weather.css">
 </head>
 <body>
-    <main>
-        <header>
-            <p><a href="/">Search another city</a></p>
-            <h1>Weather in <%= weather.location.name %></h1>
-            <p>
-                <%= weather.location.admin1 %><% if (weather.location.admin1) { %>, <% } %><%= weather.location.country %>
-            </p>
-            <p><%= weather.current.condition %> · <%= weather.current.isDay ? "Day" : "Night" %></p>
-        </header>
+    <header class="topbar">
+        <a class="brand" href="/">
+            <img class="logo" src="/images/logo.svg" alt="">
+            Weather Déjà Vu
+        </a>
+        <%- include("partials/search", { error: null }) %>
+        <button class="settings" type="button" aria-label="Settings" popovertarget="preferences">
+            <svg class="icon" aria-hidden="true"><use href="/images/icons.svg#settings"/></svg>
+        </button>
+        <div id="preferences" popover>
+            <label for="unit">Temperature unit</label>
+            <select id="unit">
+                <option value="C">Celsius (°C)</option>
+                <option value="F">Fahrenheit (°F)</option>
+            </select>
+        </div>
+    </header>
+    <main class="dashboard">
+        <section class="current panel" aria-labelledby="city">
+            <div class="location">
+                <svg class="icon" aria-hidden="true"><use href="/images/icons.svg#pin"/></svg>
+                <div>
+                    <h1 id="city"><%= location.name %></h1>
+                    <p><%= [location.admin1, location.country].filter(Boolean).join(", ") %></p>
+                </div>
+            </div>
+            <div class="snapshot">
+                <%- include("partials/conditions", { current }) %>
+                <div class="reading">
+                    <p class="temperature" data-celsius="<%= current.temperature %>"><%= current.temperature %> <%= units.temperature %></p>
+                    <h2><%= current.condition %></h2>
+                    <p class="feels">Feels like <span data-celsius="<%= current.apparentTemperature %>" data-degrees-only><%= current.apparentTemperature %>°</span></p>
+                </div>
+            </div>
+            <dl class="metrics">
+                <% for (const [icon, label, value] of [
+                    ["drop", "Humidity", current.relativeHumidity + units.relativeHumidity],
+                    ["wind", "Wind", current.windSpeed + " " + units.windSpeed],
+                    ["rain", "Precipitation", current.precipitation + " " + units.precipitation]
+                ]) { %>
+                    <div>
+                        <dt><svg class="icon" aria-hidden="true"><use href="/images/icons.svg#<%= icon %>"/></svg><%= label %></dt>
+                        <dd><%= value %></dd>
+                    </div>
+                <% } %>
+            </dl>
+        </section>
 
-        <dl>
-            <div>
-                <dt>Temperature</dt>
-                <dd><%= weather.current.temperature %> <%= weather.units.temperature %></dd>
+        <section class="history" aria-labelledby="history-heading">
+            <div class="section-heading">
+                <h2 id="history-heading">On this day</h2>
+                <button class="date" type="button" popovertarget="date-details" aria-label="View <%= calendarDay %> comparison details">
+                    <svg class="icon" aria-hidden="true"><use href="/images/icons.svg#calendar"/></svg>
+                    <%= calendarDay %>
+                    <svg class="icon" aria-hidden="true"><use href="/images/icons.svg#down"/></svg>
+                </button>
+                <%- include("partials/history", { calendarDay, weather, comparison }) %>
             </div>
-            <div>
-                <dt>Feels like</dt>
-                <dd><%= weather.current.apparentTemperature %> <%= weather.units.apparentTemperature %></dd>
-            </div>
-            <div>
-                <dt>Humidity</dt>
-                <dd><%= weather.current.relativeHumidity %> <%= weather.units.relativeHumidity %></dd>
-            </div>
-            <div>
-                <dt>Precipitation</dt>
-                <dd><%= weather.current.precipitation %> <%= weather.units.precipitation %></dd>
-            </div>
-            <div>
-                <dt>Wind speed</dt>
-                <dd><%= weather.current.windSpeed %> <%= weather.units.windSpeed %></dd>
-            </div>
-            <div>
-                <dt>Observed at</dt>
-                <dd><time datetime="<%= weather.current.observedAt %>"><%= weather.current.observedAt %></time></dd>
-            </div>
-        </dl>
+            <% if (match && weather.dailyAverage) {
+                const today = weather.dailyAverage.temperature;
+                const difference = Math.round(Math.abs(match.temperature - today) * 10) / 10;
+            %>
+                <section class="match panel" aria-labelledby="match-heading">
+                    <svg class="icon" aria-hidden="true"><use href="/images/icons.svg#history"/></svg>
+                    <div>
+                        <h3 id="match-heading">
+                            <%= match.exact ? "Exact match" : "Closest match" %>
+                            <span><%= calendarDay %>, <%= match.year %></span>
+                        </h3>
+                        <p>
+                            <% if (match.exact) { %>
+                                The daily average was <strong data-celsius="<%= today %>"><%= today %>°C</strong>, exactly the same as today's forecast average.
+                            <% } else { %>
+                                The daily average was <strong data-celsius="<%= match.temperature %>"><%= match.temperature %>°C</strong>,
+                                <strong><span data-celsius="<%= difference %>" data-difference><%= difference %>°C</span>
+                                <%= match.temperature > today ? "warmer" : "cooler" %></strong> than today's forecast average of
+                                <strong data-celsius="<%= today %>"><%= today %>°C</strong>.
+                            <% } %>
+                        </p>
+                    </div>
+                </section>
+            <% } %>
+            <section class="chart panel" aria-labelledby="chart-heading">
+                <div class="section-heading">
+                    <h3 id="chart-heading">Temperature by year</h3>
+                    <% if (comparison) { %>
+                        <div class="range">
+                            <select id="years" aria-label="Years to compare">
+                                <% for (const count of [5, 4, 3]) { %>
+                                    <option value="<%= count %>"><%= count %> years</option>
+                                <% } %>
+                            </select>
+                            <svg class="icon" aria-hidden="true"><use href="/images/icons.svg#down"/></svg>
+                        </div>
+                    <% } %>
+                </div>
+                <% if (comparison) { %>
+                    <div class="plot" data-years="<%= JSON.stringify(comparison.recentYears) %>">
+                        <svg role="img" aria-label="Daily average temperatures">
+                            <defs>
+                                <linearGradient id="shade" x1="0" x2="0" y1="0" y2="1">
+                                    <stop offset="0" stop-color="#ac7aff" stop-opacity=".35"/>
+                                    <stop offset="1" stop-color="#ac7aff" stop-opacity=".05"/>
+                                </linearGradient>
+                            </defs>
+                            <g></g>
+                        </svg>
+                        <noscript>Open the date above for the full temperature table.</noscript>
+                    </div>
+                <% } else { %>
+                    <p class="unavailable">The historical comparison is currently unavailable.</p>
+                <% } %>
+            </section>
+            <% if (comparison) { %>
+                <div class="extremes" aria-live="polite">
+                    <% for (const [icon, title] of [["sun", "Warmest"], ["snow", "Coldest"]]) { %>
+                        <section class="extreme panel">
+                            <svg class="icon" aria-hidden="true"><use href="/images/icons.svg#<%= icon %>"/></svg>
+                            <div>
+                                <h3><%= title %></h3>
+                                <strong>—</strong>
+                                <p></p>
+                            </div>
+                        </section>
+                    <% } %>
+                </div>
+            <% } %>
+        </section>
     </main>
+    <script type="module" src="/weather.js"></script>
 </body>
 </html>

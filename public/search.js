@@ -1,155 +1,151 @@
-const GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search"
-const LOOKUP_DELAY = 500
+const GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search";
+const form = document.querySelector("#weatherForm");
+const input = form.querySelector("#citySearch");
+const clearButton = form.querySelector(".clear-search");
+const suggestions = form.querySelector("#citySuggestions");
+const optionTemplate = form.querySelector("#cityOption");
+const status = form.querySelector("#searchStatus");
 
-
-const form = document.querySelector("#weatherForm")
-const searchInput = document.querySelector("#citySearch")
-const suggestions = document.querySelector("#citySuggestions")
-const status = document.querySelector("#searchStatus")
-
-const hiddenFields = {
-    name: form.elements.namedItem("name"),
-    admin1: form.elements.namedItem("admin1"),
-    country: form.elements.namedItem("country"),
-    latitude: form.elements.namedItem("latitude"),
-    longitude: form.elements.namedItem("longitude"),
-    timezone: form.elements.namedItem("timezone")
-}
-
-
-// Changing state
 let debounceTimer;
 let activeController;
-let selectedLocationReady = false;
-
-
-//Parse the search text
-function parseSearchText(value) {
-    //Split array (Turns strings separated by commas to an array)
-    const parts = value.split(",")
-    for (let i = 0; i < parts.length; i++) {
-        parts[i] = parts[i].trim();
-    }
-
-    return  {
-        city: parts[0],
-        admin1: parts[1],
-        country: parts[2],
-    }   
-}
-
-function clearLookupDisplay() {
-    //Empty suggestions
-    suggestions.replaceChildren();
-    //Hide suggestions
-    suggestions.hidden = true;
-    //Clear status text
-    status.textContent = "";
-    //Remove search error-class from status
-    status.classList.remove('error-class')
-}
+let activeIndex = -1;
+let submitting = false;
+let matches = [];
 
 function resetLookup() {
-    clearTimeout(debounceTimer)
-    activeController?.abort()
-    activeController = undefined
-    clearLookupDisplay()
+    clearTimeout(debounceTimer);
+    activeController?.abort();
+    activeIndex = -1;
+    matches = [];
+    input.removeAttribute("aria-activedescendant");
+    input.setAttribute("aria-expanded", "false");
+    suggestions.replaceChildren();
+    suggestions.hidden = true;
+    status.textContent = "";
+    status.classList.remove("error");
 }
 
 function showRetryMessage() {
-    status.textContent = "Please try again."
-    status.classList.add("error-class")
+    status.textContent = "Please try again.";
+    status.classList.add("error");
 }
 
-function normalizeCountry(country) {
-    return country.toLowerCase().replace(/\s+/g, "")
+function highlight(index, scroll = false) {
+    suggestions.children[activeIndex]?.setAttribute("aria-selected", "false");
+    const option = suggestions.children[index];
+    option.setAttribute("aria-selected", "true");
+    input.setAttribute("aria-activedescendant", option.id);
+    activeIndex = index;
+    if (scroll) option.scrollIntoView({ block: "nearest" });
 }
 
-function selectLocation(place, label) {
-    resetLookup()
-    searchInput.value = label
-
-    for (const [name, field] of Object.entries(hiddenFields)) {
-        field.value = String(place[name] ?? "")
+function selectLocation(place) {
+    resetLookup();
+    input.value = [place.name, place.admin1, place.country].filter(Boolean).join(", ");
+    for (const field of form.querySelectorAll('input[type="hidden"]')) {
+        field.value = place[field.name] ?? "";
     }
-
-    selectedLocationReady = true
-    form.requestSubmit()
+    submitting = true;
+    status.textContent = "Loading weather…";
 }
 
-async function lookupCities(query, { city, admin1, country }) {
-    const controller = new AbortController()
-    activeController = controller
-    const isCurrentLookup = () =>
-        activeController === controller && searchInput.value === query
+function renderSuggestions(places) {
+    matches = places;
+    places.forEach((place, index) => {
+        const option = optionTemplate.content.firstElementChild.cloneNode(true);
+        option.id = "city-" + index;
+        option.querySelector("strong").textContent = place.name;
+        option.querySelector(".place span").textContent = [place.admin1, place.country].filter(Boolean).join(", ");
+        option.addEventListener("pointermove", () => highlight(index));
+        option.addEventListener("mousedown", event => event.preventDefault());
+        option.addEventListener("click", () => {
+            highlight(index);
+            form.requestSubmit();
+        });
+        suggestions.append(option);
+    });
+    suggestions.hidden = false;
+    suggestions.scrollTop = 0;
+    input.setAttribute("aria-expanded", "true");
+    highlight(0);
+}
 
-    const url = new URL(GEOCODING_URL)
-    url.searchParams.set("name", [city, admin1].filter(Boolean).join(", "))
+const normalize = value => value.toLowerCase().replace(/\s+/g, "");
 
-    let data
+async function lookupCities(city, admin1, country) {
+    const controller = new AbortController();
+    activeController = controller;
+    const url = new URL(GEOCODING_URL);
+    url.searchParams.set("name", [city, admin1].filter(Boolean).join(", "));
+    status.textContent = "Searching…";
     try {
-        const response = await fetch(url, { signal: controller.signal })
-        if (!response.ok) {
-            throw new Error("City lookup failed")
-        }
-        data = await response.json()
+        const response = await fetch(url, { signal: controller.signal });
+        if (!response.ok) throw new Error("City lookup failed");
+        const data = await response.json();
+        if (controller.signal.aborted) return;
+        const results = Array.isArray(data?.results) ? data.results : [];
+        const filtered = country
+            ? results.filter(place => normalize(place.country ?? "") === normalize(country))
+            : results;
+        status.textContent = "";
+        if (filtered.length) renderSuggestions(filtered);
+        else showRetryMessage();
     } catch {
-        if (isCurrentLookup()) {
-            showRetryMessage()
-        }
-        return
+        if (!controller.signal.aborted) showRetryMessage();
     }
-
-    if (!isCurrentLookup()) {
-        return
-    }
-
-    const results = Array.isArray(data?.results) ? data.results : []
-    const matchingCities = country
-        ? results.filter(place => normalizeCountry(place.country ?? "") === normalizeCountry(country))
-        : results
-
-    if (matchingCities.length === 0) {
-        showRetryMessage()
-        return
-    }
-
-    for (const place of matchingCities) {
-        const suggestion = document.createElement("li")
-        const button = document.createElement("button")
-        const label = [place.name, place.admin1, place.country].filter(Boolean).join(", ")
-        button.type = "button"
-        button.textContent = label
-        button.addEventListener("click", () => selectLocation(place, label))
-        suggestion.append(button)
-        suggestions.append(suggestion)
-    }
-    suggestions.hidden = false
 }
 
-searchInput.addEventListener("input", () => {
-    resetLookup()
-    selectedLocationReady = false
-    for (const field of Object.values(hiddenFields)) {
-        field.value = ""
+function search(delay) {
+    resetLookup();
+    clearButton.hidden = !input.value;
+    const [city, admin1, country] = input.value.split(",").map(part => part.trim());
+    if (city.length >= 2) {
+        debounceTimer = setTimeout(() => lookupCities(city, admin1, country), delay);
+    } else if (!delay) {
+        status.textContent = "Enter at least two characters.";
     }
-    const query = searchInput.value
-    const search = parseSearchText(query)
-    if (search.city.length >= 2) {
-        debounceTimer = setTimeout(() => lookupCities(query, search), LOOKUP_DELAY)
+}
+
+input.addEventListener("input", () => search(300));
+input.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !suggestions.hidden) {
+        event.preventDefault();
+        resetLookup();
     }
-})
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        const count = suggestions.childElementCount;
+        if (!count) return search(0);
+        const step = event.key === "ArrowDown" ? 1 : -1;
+        highlight((activeIndex + step + count) % count, true);
+    }
+});
+
+clearButton.addEventListener("click", () => {
+    input.value = "";
+    search(300);
+    input.focus();
+});
 
 form.addEventListener("submit", event => {
-    if (selectedLocationReady) {
-        return
+    if (activeIndex >= 0) {
+        selectLocation(matches[activeIndex]);
+        return;
     }
+    event.preventDefault();
+    if (!submitting) search(0);
+});
 
-    event.preventDefault()
-    resetLookup()
-    const query = searchInput.value
-    const search = parseSearchText(query)
-    if (search.city.length >= 2) {
-        lookupCities(query, search)
+document.addEventListener("pointerdown", event => {
+    if (!form.contains(event.target) && !submitting) resetLookup();
+});
+form.addEventListener("focusout", event => {
+    if (event.relatedTarget && !form.contains(event.relatedTarget) && !submitting) resetLookup();
+});
+window.addEventListener("pageshow", event => {
+    if (event.persisted) {
+        submitting = false;
+        resetLookup();
     }
-})
+    clearButton.hidden = !input.value;
+});

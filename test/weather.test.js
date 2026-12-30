@@ -203,6 +203,21 @@ describe("weather processing", () => {
     assert.equal(snapshot.current.temperature, 0);
     assert.equal(snapshot.current.isDay, false);
 
+    const dailyClient = {
+      async get(url, { params }) {
+        assert.equal(params.daily, "temperature_2m_mean");
+        assert.equal(params.forecast_days, 1);
+        return {
+          data: {
+            ...complete,
+            daily: { time: ["2026-11-13"], temperature_2m_mean: [0] },
+          },
+        };
+      },
+    };
+    const forecast = await fetchCurrentWeather(validLocation, dailyClient, { includeDailyAverage: true });
+    assert.deepEqual(forecast.dailyAverage, { date: "2026-11-13", temperature: 0 });
+
     for (const data of [
       null,
       {},
@@ -217,6 +232,19 @@ describe("weather processing", () => {
         /incomplete current-weather response/,
       );
     }
+  });
+});
+
+describe("GET /", () => {
+  it("renders an empty city combobox with an accessible suggestion list", async () => {
+    const response = await requestApp(createApp(), "/");
+    assert.equal(response.status, 200);
+    const body = await response.text();
+    assert.match(body, /href="\/styles\/search.css"/);
+    assert.match(body, /role="combobox"[^>]*aria-controls="citySuggestions"/);
+    assert.match(body, /id="citySuggestions" role="listbox"[^>]*hidden/);
+    assert.match(body, /action="\/weather"/);
+    assert.doesNotMatch(body, /<style>/);
   });
 });
 
@@ -260,8 +288,24 @@ describe("POST /weather", () => {
         precipitation: "mm",
         windSpeed: "km/h",
       },
+      dailyAverage: { date: "2026-11-05", temperature: 8 },
     };
-    const app = createApp({ weatherService: async () => snapshot });
+    const app = createApp({
+      weatherService: async (location, options) => {
+        assert.deepEqual(location, validLocation);
+        assert.deepEqual(options, { includeDailyAverage: true });
+        return snapshot;
+      },
+      historicalService: async (location, today) => {
+        assert.deepEqual(location, validLocation);
+        assert.deepEqual(today, snapshot.dailyAverage);
+        return {
+          calendarDay: "November 5",
+          recentYears: [{ year: 2025, temperature: 7.4 }, { year: 2024, temperature: null }],
+          bestMatch: { year: 1981, temperature: 8.2, exact: false },
+        };
+      },
+    });
     const response = await requestApp(app, "/weather", {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded" },
@@ -273,9 +317,45 @@ describe("POST /weather", () => {
     assert.equal(response.status, 200);
     const body = await response.text();
     assert.match(body, /Weather in Calgary/);
+    assert.match(body, /href="\/styles\/weather.css"/);
+    assert.match(body, /id="citySearch"/);
+    assert.match(body, /data-celsius="6\.6"/);
+    assert.match(body, /Temperature by year/);
+    assert.match(body, /Warmest/);
+    assert.match(body, /Coldest/);
+    const chartData = body.match(/data-years="([^"]+)"/)[1];
+    assert.deepEqual(JSON.parse(chartData.replaceAll("&#34;", '"').replaceAll("&quot;", '"')), [
+      { year: 2025, temperature: 7.4 },
+      { year: 2024, temperature: null },
+    ]);
     assert.match(body, /Clear sky/);
     assert.match(body, /6\.6 °C/);
     assert.match(body, /7\.1 km\/h/);
+    assert.match(body, /Today's forecast average is <strong>8 °C/);
+    assert.match(body, /November 5 daily averages over the past five years/);
+    assert.match(body, /<td>7\.4 °C<\/td>/);
+    assert.match(body, /<td>Unavailable<\/td>/);
+    assert.match(body, /closest November 5 average was <strong>8\.2 °C<\/strong> in <strong>1981/);
+    const matchCard = body.match(/<section class="match panel"[^>]*>([\s\S]*?)<\/section>/)[1];
+    assert.match(matchCard, /Closest match\s+<span>November 5, 1981<\/span>/);
+    assert.match(matchCard, /data-celsius="8\.2">8\.2°C/);
+    assert.match(matchCard, /data-difference>0\.2°C<\/span>\s+warmer/);
+    assert.match(matchCard, /data-celsius="8">8°C/);
+
+    const currentOnlyApp = createApp({
+      weatherService: async () => snapshot,
+      historicalService: async () => { throw new Error("Archive unavailable"); },
+    });
+    const currentOnlyResponse = await requestApp(currentOnlyApp, "/weather", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams(validLocation),
+    });
+    assert.equal(currentOnlyResponse.status, 200);
+    const currentOnlyBody = await currentOnlyResponse.text();
+    assert.match(currentOnlyBody, /Clear sky/);
+    assert.match(currentOnlyBody, /historical comparison is currently unavailable/);
+    assert.doesNotMatch(currentOnlyBody, /data-years=|id="years"|id="match-heading"/);
   });
 
   it("renders a fresh search page when the weather provider fails", async () => {

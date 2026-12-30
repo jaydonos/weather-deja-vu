@@ -1,8 +1,12 @@
 # weather-deja-vu
 
-A prototype for comparing current conditions with historical weather. The backend
-currently provides a current-weather snapshot; historical comparison and the
-browser autocomplete flow are still unfinished.
+Search for a city and select a suggestion to see current conditions and daily
+average temperatures for the same local date in the previous five years.
+Use the date button to view today's forecast average, the historical match,
+and the full table. The chart can show three, four, or five years.
+
+Page templates are in `views/`, with shared components in `views/partials/`.
+Styles live in `public/styles/` and SVG assets in `public/images/`.
 
 ## Run locally
 

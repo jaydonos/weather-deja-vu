@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 140">
+  <defs>
+    <linearGradient id="orbit" x1=".8" y1="0" x2=".45" y2="1">
+      <stop stop-color="#ffe83f"/><stop offset=".37" stop-color="#ffa328"/>
+      <stop offset=".68" stop-color="#ff4c4c"/><stop offset="1" stop-color="#f20b87"/>
+    </linearGradient>
+    <linearGradient id="cloud" x1=".32" y1="0" x2=".56" y2="1">
+      <stop stop-color="#e1d7ff"/><stop offset=".42" stop-color="#c1adff"/><stop offset="1" stop-color="#9376e8"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#orbit)" d="M54 4C80-6 120 8 134 43C151 88 120 137 72 139C31 141 0 110 1 78C1 58 12 40 33 33C29 46 27 61 32 74C41 101 75 112 95 90C116 67 102 25 54 4Z"/>
+  <path fill="url(#cloud)" d="M37 97a15 15 0 0 1 0-30h3a30 30 0 0 1 58 1a14.6 14.6 0 0 1-1 29Z"/>
+</svg>

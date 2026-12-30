@@ -1,6 +1,7 @@
 import express from "express";
 import { fileURLToPath } from "node:url";
 import { fetchCurrentWeather } from "./weather.js";
+import { fetchHistoricalComparison } from "./historical-weather.js";
 
 const REQUIRED_TEXT_FIELDS = ["name", "country", "timezone"];
 
@@ -78,7 +79,10 @@ export function parseLocationForm(form = {}) {
 }
 
 // Both routes use the same weather service; one returns JSON, one renders a page.
-export function createApp({ weatherService = fetchCurrentWeather } = {}) {
+export function createApp({
+  weatherService = (location, options) => fetchCurrentWeather(location, undefined, options),
+  historicalService = fetchHistoricalComparison,
+} = {}) {
   const app = express();
 
   app.set("view engine", "ejs");
@@ -141,8 +145,16 @@ export function createApp({ weatherService = fetchCurrentWeather } = {}) {
     }
 
     try {
-      const weather = await weatherService(location);
-      return response.render("weather.ejs", { weather });
+      const weather = await weatherService(location, { includeDailyAverage: true });
+      let comparison = null;
+      if (weather.dailyAverage) {
+        try {
+          comparison = await historicalService(location, weather.dailyAverage);
+        } catch (error) {
+          console.error("Open-Meteo historical request failed:", error.message);
+        }
+      }
+      return response.render("weather.ejs", { weather, comparison });
     } catch (error) {
       console.error("Open-Meteo request failed:", error.message);
       return response.status(502).render("index.ejs", {
