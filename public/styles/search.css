@@ -1,5 +1,5 @@
+:root:has(.home) { background: #0d0d10; }
 .home {
-    background: #0d0d10;
     display: grid;
     justify-items: center;
     padding: 0 1rem 2rem;
@@ -13,10 +13,13 @@
     padding-top: max(3.5svh, (100svh - 55rem) / 2);
 }
 
-.home main:has(input:placeholder-shown):not(:focus-within) {
-    padding-top: max(12svh, (90svh - min(24vw, 24rem)) / 2);
+/* Let the phone browser scroll the field into view without a second layout shift. */
+@media (min-width: 601px) and (pointer: fine) {
+    .home main:has(input:placeholder-shown):not(:focus-within) {
+        padding-top: max(12svh, (90svh - min(24vw, 24rem)) / 2);
+    }
 }
-@media (prefers-reduced-motion: no-preference) {
+@media (min-width: 601px) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
     .home main { transition: padding-top .24s ease; }
 }
 
@@ -117,8 +120,13 @@
 }
 #searchStatus.error { background: #471e29; color: #ffbec9; border-color: #8b4152; }
 
+@media (max-width: 600px), (pointer: coarse) {
+    .home { height: 100svh; align-content: start; }
+    .home main { padding-top: max(1rem, 43svh - 9.5rem); }
+    .home .search-bar input { font-size: max(1em, 16px / var(--ui-scale)); }
+}
+
 @media (max-width: 600px) {
-    .home main { padding-top: 8svh; }
     .home h1 { font-size: clamp(1.7rem, 8vw, 2.2rem); }
     .city-search { --row: 4rem; }
     .search-bar { font-size: 1.25rem; gap: .8rem; padding: 0 1rem; }

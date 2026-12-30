@@ -3,7 +3,6 @@ body {
     --padding: clamp(1rem, 2vw, 2.1rem);
     --control: clamp(3.2rem, 4.2vw, 4.4rem);
     max-width: 106rem;
-    margin-inline: auto;
     padding: clamp(1rem, 1.3vw, 1.4rem) var(--padding) var(--padding);
     font-size: clamp(1rem, 1.5vw, 1.6rem);
 }
@@ -160,9 +159,14 @@ dd { font-weight: 600; }
     max-width: calc(100% - 2rem);
     border-radius: 1.25rem;
 }
-#preferences {
-    margin: 0;
-    inset: calc(var(--control) + 2.6rem) max(var(--padding), (100vw - 102rem) / 2) auto auto;
+@supports (position-area: bottom) {
+    .settings { anchor-name: --settings; }
+    #preferences {
+        position-anchor: --settings;
+        position-area: bottom span-left;
+        justify-self: end;
+        margin: .5rem 0 0;
+    }
 }
 #preferences select { display: block; background: #37363d; border-radius: .6rem; padding: .55em; margin-top: .7em; }
 #date-details { width: 28rem; line-height: 1.45; }

@@ -1,4 +1,8 @@
 :root {
+    --ui-scale: .75;
+    display: grid;
+    place-items: center;
+    min-height: 100svh;
     color-scheme: dark;
     font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
     color: #faf9fc;
@@ -13,6 +17,12 @@
 
 * { box-sizing: border-box; }
 body, h1, h2, h3, p, ul, dl, dd { margin: 0; }
+/* Keep the original responsive layout width before scaling both pages. */
+body {
+    zoom: var(--ui-scale);
+    width: 100vw;
+    margin-inline: auto;
+}
 h1, h2, h3, strong { letter-spacing: 0; }
 a { color: var(--accent); }
 button, input, select { color: inherit; font: inherit; border: none; padding: 0; background: none; }
