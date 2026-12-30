@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Déjà Vu</title>
+    <style>
+        #searchStatus.error-class {
+            background: #fff0f0;
+            border: 1px solid #b91c1c;
+            color: #991b1b;
+            padding: 0.5rem;
+            width: fit-content;
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <h1>Weather Déjà Vu</h1>
+        <p>Search for a city to see its current weather.</p>
+
+        <% if (error) { %>
+            <p role="alert"><%= error %></p>
+        <% } %>
+
+        <form id="weatherForm" method="post" action="/weather">
+            <label for="citySearch">City, province/state, country</label>
+            <input
+                id="citySearch"
+                name="citySearch"
+                type="search"
+                autocomplete="off"
+                aria-controls="citySuggestions"
+                aria-describedby="searchStatus"
+            >
+
+            <ul id="citySuggestions" hidden></ul>
+            <p id="searchStatus" aria-live="polite"></p>
+
+            <input type="hidden" name="name">
+            <input type="hidden" name="admin1">
+            <input type="hidden" name="country">
+            <input type="hidden" name="latitude">
+            <input type="hidden" name="longitude">
+            <input type="hidden" name="timezone">
+
+            <noscript>JavaScript is required to search for a city.</noscript>
+        </form>
+    </main>
+    <script type="module" src="/search.js"></script>
+</body>
+</html>

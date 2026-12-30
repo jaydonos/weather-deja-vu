@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather in <%= weather.location.name %> | Weather Déjà Vu</title>
+</head>
+<body>
+    <main>
+        <header>
+            <p><a href="/">Search another city</a></p>
+            <h1>Weather in <%= weather.location.name %></h1>
+            <p>
+                <%= weather.location.admin1 %><% if (weather.location.admin1) { %>, <% } %><%= weather.location.country %>
+            </p>
+            <p><%= weather.current.condition %> · <%= weather.current.isDay ? "Day" : "Night" %></p>
+        </header>
+
+        <dl>
+            <div>
+                <dt>Temperature</dt>
+                <dd><%= weather.current.temperature %> <%= weather.units.temperature %></dd>
+            </div>
+            <div>
+                <dt>Feels like</dt>
+                <dd><%= weather.current.apparentTemperature %> <%= weather.units.apparentTemperature %></dd>
+            </div>
+            <div>
+                <dt>Humidity</dt>
+                <dd><%= weather.current.relativeHumidity %> <%= weather.units.relativeHumidity %></dd>
+            </div>
+            <div>
+                <dt>Precipitation</dt>
+                <dd><%= weather.current.precipitation %> <%= weather.units.precipitation %></dd>
+            </div>
+            <div>
+                <dt>Wind speed</dt>
+                <dd><%= weather.current.windSpeed %> <%= weather.units.windSpeed %></dd>
+            </div>
+            <div>
+                <dt>Observed at</dt>
+                <dd><time datetime="<%= weather.current.observedAt %>"><%= weather.current.observedAt %></time></dd>
+            </div>
+        </dl>
+    </main>
+</body>
+</html>

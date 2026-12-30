@@ -1,0 +1,27 @@
+{
+  "name": "weather-deja-vu",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jaydonos/weather-deja-vu.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/jaydonos/weather-deja-vu/issues"
+  },
+  "homepage": "https://github.com/jaydonos/weather-deja-vu#readme",
+  "dependencies": {
+    "axios": "^1.21.0",
+    "ejs": "^7.0.1",
+    "express": "^5.3.0"
+  }
+}
